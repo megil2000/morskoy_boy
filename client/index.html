@@ -8,49 +8,75 @@
 </head>
 <body>
   <header class="mast"><div class="wrap mast-inner">
-    <strong class="brand"><span class="ensign" aria-hidden="true"></span> Морской бой</strong>
+    <strong class="brand"><span class="ensign" aria-hidden="true">≋</span>Морской бой</strong>
     <div id="status" role="status" class="signal">Подключение…</div>
   </div></header>
   <main class="wrap">
     <p id="notice" role="alert" hidden></p>
     <section id="menu" class="menu-layout">
+      <div class="blueprint">
+        <h1>Морской<br>бой</h1>
+        <canvas id="chart" role="img" aria-label="Чертёж линкора, вид сверху"></canvas>
+        <span class="dimension" aria-hidden="true"></span>
+      </div>
       <div class="menu-actions">
-        <h1>Морской <span>бой</span></h1>
-        <p class="intro">Пригласите соперника в своё лобби или войдите в партию по шестизначному коду.</p>
-        <button id="create" class="primary" disabled>Создать лобби <span aria-hidden="true">→</span></button>
-        <form id="join">
+        <section class="card new-game">
+          <h2>Новая игра</h2>
+          <p>Создайте лобби и пригласите соперника.</p>
+          <button id="create" class="primary" disabled>Создать лобби</button>
+        </section>
+        <form id="join" class="card join">
+          <h2>Вход по коду</h2>
           <label for="code">Код приглашения</label>
-          <div class="entry"><input id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="000000" title="Шесть цифр" required><button class="secondary" disabled>Войти</button></div>
+          <input id="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="— — — — — —" aria-describedby="code-hint" required>
+          <p id="code-hint" aria-live="polite">Введите шесть цифр из приглашения.</p>
+          <button id="join-button" class="outline" disabled>Войти в лобби</button>
         </form>
-        <button id="connection-help" class="text-button" hidden>Проверить адрес сервера</button>
       </div>
-      <figure class="fleet-card">
-        <figcaption><h2>Состав флота</h2><span>10 кораблей</span></figcaption>
-        <div class="chart"><canvas id="chart" role="img" aria-label="Схема четырёхпалубного корабля, вид сверху"></canvas></div>
-        <table class="fleet-list" aria-label="Состав флота">
-          <thead><tr><th scope="col">Класс</th><th scope="col">Кораблей</th><th scope="col">Палуб на корабль</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">Линкор</th><td>1</td><td>4</td></tr>
-            <tr><th scope="row">Крейсер</th><td>2</td><td>3</td></tr>
-            <tr><th scope="row">Эсминец</th><td>3</td><td>2</td></tr>
-            <tr><th scope="row">Катер</th><td>4</td><td>1</td></tr>
-          </tbody>
-        </table>
-      </figure>
     </section>
-    <section id="room" hidden>
-      <header class="room-heading"><div><p id="room-code"></p><h1 id="room-title"></h1></div><strong id="clock" hidden></strong></header>
-      <p id="turn" role="status"></p><ul id="players"></ul>
-      <div class="boards">
-        <section><h2>Мой флот</h2><div id="own"></div></section>
-        <section id="target-panel"><h2>Поле соперника</h2><div id="target"></div></section>
+
+    <section id="lobby" hidden>
+      <header class="lobby-heading"><h1 id="lobby-title"></h1><p id="lobby-hint"></p></header>
+      <div class="lobby-grid">
+        <section class="card invitation">
+          <p class="eyebrow">Приглашение</p>
+          <h2>Код лобби</h2><strong id="room-code"></strong>
+          <p>Передайте код второму игроку.</p>
+          <h3>Участники</h3><ul id="players"></ul>
+        </section>
+        <section class="card setup">
+          <h2 id="fleet-title">Ваш флот</h2>
+          <div class="setup-content">
+            <div class="preview"><div id="fleet-board"></div>
+              <div id="waiting-note" hidden><strong>Соперник ещё не вошёл</strong><p>Расстановка откроется после его входа.</p></div>
+            </div>
+            <div id="fleet-controls">
+              <h3>10 кораблей</h3>
+              <ul class="fleet-list"><li>4-палубный <span>× 1</span></li><li>3-палубных <span>× 2</span></li><li>2-палубных <span>× 3</span></li><li>1-палубных <span>× 4</span></li></ul>
+              <button id="randomize" class="secondary">Расставить заново</button>
+              <button id="ready" class="primary">Подтвердить готовность</button>
+            </div>
+          </div>
+        </section>
       </div>
-      <ul class="legend" id="legend" aria-label="Обозначения">
-        <li><i class="cell miss" aria-hidden="true">●</i> Промах</li>
-        <li><i class="cell hit" aria-hidden="true">×</i> Ранен</li>
-        <li><i class="cell sunk" aria-hidden="true">✕</i> Убит</li>
-      </ul>
-      <div class="actions"><button id="randomize" class="secondary">Расставить автоматически</button><button id="ready" class="primary">Готов</button><button id="again" class="primary">В главное меню</button></div>
+    </section>
+
+    <section id="match" hidden>
+      <header class="match-heading">
+        <div><h1 id="turn"></h1><p id="turn-hint"></p></div>
+        <div class="match-stat"><span class="eyebrow" id="stat-label">До конца хода</span>
+          <strong id="clock"></strong><strong id="score" hidden></strong>
+          <progress id="time-bar" value="30" max="30" aria-label="Оставшееся время хода"></progress>
+        </div>
+      </header>
+      <div class="boards">
+        <section class="card board-panel"><h2>Ваше поле</h2><div id="own"></div></section>
+        <section class="card board-panel"><h2>Поле соперника</h2><div id="target"></div></section>
+      </div>
+      <footer class="match-footer">
+        <ul class="legend" aria-label="Обозначения"><li>● <span>Промах</span></li><li>× <span>Попадание</span></li><li>■ <span>Потоплен</span></li></ul>
+        <span id="match-code"></span><button id="again" class="outline" hidden>В меню</button>
+      </footer>
     </section>
     <button id="retry" class="secondary" hidden>Восстановить партию</button>
     <details id="settings"><summary>Подключение к серверу</summary>

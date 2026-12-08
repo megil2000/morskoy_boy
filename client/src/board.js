@@ -1,5 +1,5 @@
 const letters = 'АБВГДЕЖЗИК'
-const marks = { unknown: '', water: '', ship: '', miss: '●', hit: '×', sunk: '✕' }
+const marks = { unknown: '', water: '', ship: '', miss: '●', hit: '×', sunk: '×' }
 const labels = { unknown: 'неизвестно', water: 'вода', ship: 'корабль', miss: 'промах', hit: 'ранен', sunk: 'убит' }
 
 export function makeBoard(container, fire) {
@@ -29,6 +29,15 @@ export function makeBoard(container, fire) {
       const value = board?.[row]?.[col]
       const kind = Object.hasOwn(marks, value) ? value : 'unknown'
       cell.className = 'cell ' + kind
+      if (kind === 'ship' && !fire) {
+        const neighbours = [
+          ['left', row, col - 1], ['right', row, col + 1],
+          ['up', row - 1, col], ['down', row + 1, col]
+        ]
+        for (const [direction, r, c] of neighbours) {
+          if (['ship', 'hit'].includes(board[r]?.[c])) cell.classList.add(direction)
+        }
+      }
       cell.textContent = marks[kind]
       const label = letters[col] + (row + 1) + ', ' + labels[kind]
       cell.title = label

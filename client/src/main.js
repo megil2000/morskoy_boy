@@ -8,6 +8,7 @@ const defaultAddress = import.meta.env.VITE_SERVER_URL || 'http://' + (location.
 let address = localStorage.getItem('morskoy.address') || defaultAddress
 let model
 let connection
+const setupBoard = makeBoard(el('fleet-board'))
 const ownBoard = makeBoard(el('own'))
 const targetBoard = makeBoard(el('target'), (row, col) => {
   if (canFire()) connection.send('game:shoot', { row, col, turnId: model.state.turnId })
@@ -29,61 +30,114 @@ function tick() {
   const remaining = seconds()
   if (previousSeconds === remaining) return
   previousSeconds = remaining
-  el('clock').textContent = remaining + ' с'
+  const mins = String(Math.floor(remaining / 60)).padStart(2, '0')
+  const secs = String(remaining % 60).padStart(2, '0')
+  el('clock').textContent = mins + ':' + secs
+  el('time-bar').value = remaining
   if (remaining === 0) targetBoard(model.state.opponentBoard)
+}
+
+function renderCode() {
+  const code = el('code').value
+  const valid = /^[0-9]{6}$/.test(code)
+  const rejected = code === model.rejectedCode
+  el('code').setAttribute('aria-invalid', String(rejected))
+  el('code-hint').textContent = rejected ? model.message : 'Введите шесть цифр из приглашения.'
+  el('join-button').className = valid && !rejected ? 'primary' : 'outline'
+  el('join-button').disabled = model.status !== 'online' || model.busy || !valid
+}
+
+function playerRow(name, player, waiting) {
+  const row = document.createElement('li')
+  const title = document.createElement('strong')
+  const status = document.createElement('span')
+  title.textContent = name
+  if (!player) status.textContent = 'Ожидаем подключения'
+  else if (!player.connected) status.textContent = 'Нет связи'
+  else if (player.ready) {
+    status.textContent = 'Готов к бою'
+    row.className = 'ready'
+  } else status.textContent = waiting ? 'В лобби' : 'Расстановка'
+  row.append(title, status)
+  return row
+}
+
+const formatCode = code => code.slice(0, 3) + ' ' + code.slice(3)
+function renderLobby(s) {
+  const waiting = s.phase === 'waiting'
+  const self = s.players.find(p => p.id === s.selfId)
+  const rival = s.players.find(p => p.id !== s.selfId)
+  const locked = Boolean(self?.ready)
+  el('lobby-title').textContent = waiting ? 'Ожидание соперника' : locked ? 'Флот подтверждён' : 'Расстановка флота'
+  el('lobby-hint').textContent = waiting ? 'После подключения соперника оба игрока смогут расставить флот.' :
+    locked ? 'Вы готовы. Ждём, пока соперник подтвердит свой флот.' : 'Корабли можно расставлять заново до подтверждения готовности.'
+  el('room-code').textContent = formatCode(s.code)
+  el('players').replaceChildren(playerRow('Вы', self, waiting),
+    playerRow(rival ? 'Соперник' : 'Второе место свободно', rival, waiting))
+  el('fleet-title').textContent = waiting ? 'Ожидаем второго игрока' : 'Ваш флот'
+  el('fleet-title').parentElement.classList.toggle('waiting', waiting)
+  el('waiting-note').hidden = !waiting
+  el('fleet-controls').hidden = waiting
+  setupBoard(s.ownBoard)
+  const hasFleet = s.ownBoard?.some(row => row.includes('ship'))
+  el('randomize').textContent = hasFleet ? 'Расставить заново' : 'Расставить флот'
+  el('ready').textContent = locked ? 'Флот подтверждён' : 'Подтвердить готовность'
+  el('randomize').disabled = waiting || locked || model.busy || model.status !== 'online'
+  el('ready').disabled = el('randomize').disabled || !hasFleet
+}
+
+function sunkShips(board) {
+  // У прямого корабля только первая клетка не имеет соседа сверху или слева.
+  let count = 0
+  board?.forEach((row, r) => row.forEach((value, c) => {
+    if (value === 'sunk' && row[c - 1] !== 'sunk' && board[r - 1]?.[c] !== 'sunk') count++
+  }))
+  return count
+}
+
+function renderMatch(s) {
+  const finished = s.phase === 'finished'
+  const myTurn = s.activePlayerId === s.selfId
+  const won = s.winnerId === s.selfId
+  el('turn').textContent = finished ? (won ? 'Победа!' : 'Поражение') : (myTurn ? 'Ваш ход' : 'Ход соперника')
+  el('turn-hint').textContent = finished
+    ? (won ? 'Последний корабль соперника потоплен.' : 'Соперник потопил ваш последний корабль.')
+    : (myTurn ? 'Выберите клетку на поле соперника.' : 'Соперник выбирает клетку на вашем поле.')
+  el('turn').closest('header').classList.toggle('opponent', !finished && !myTurn)
+  el('clock').hidden = el('time-bar').hidden = finished
+  el('stat-label').textContent = finished ? 'Потоплено' : 'До конца хода'
+  el('score').hidden = !finished
+  if (finished) el('score').textContent = sunkShips(s.opponentBoard) + ' / 10'
+  previousSeconds = undefined
+  tick()
+  ownBoard(s.ownBoard)
+  targetBoard(s.opponentBoard, canFire())
+  el('match-code').textContent = 'Лобби　' + formatCode(s.code)
+  el('match-code').hidden = finished
+  el('again').hidden = !finished
 }
 
 function render(next) {
   model = next
-  const { status, state: s, busy, message } = next
-  const online = status === 'online'
+  const { status, state, busy, message } = next
   const statuses = {
-    online: 'На связи', connecting: 'Подключение…', offline: 'Восстанавливаем соединение',
+    online: 'Сервер подключён', connecting: 'Подключение…', offline: 'Восстанавливаем соединение',
     resuming: 'Возвращаемся в партию…', retry: 'Связь с партией потеряна'
   }
   el('status').textContent = statuses[status]
-  el('status').classList.toggle('online', online)
-  el('notice').hidden = !message
-  el('notice').textContent = message
+  el('status').classList.toggle('online', status === 'online')
+  el('notice').hidden = !message || next.rejectedCode != null
+  el('notice').textContent = el('notice').hidden ? '' : message
   el('retry').hidden = status !== 'retry'
-  el('connection-help').hidden = Boolean(s) || status !== 'offline'
-  el('menu').hidden = Boolean(s)
-  el('room').hidden = !s
-  el('create').disabled = el('join').querySelector('button').disabled = !online || busy
-  if (!s) return
-
-  const setup = s.phase === 'setup'
-  const playing = s.phase === 'playing'
-  const finished = s.phase === 'finished'
-  const self = s.players.find(p => p.id === s.selfId)
-  el('room-code').textContent = 'Лобби / ' + s.code
-  el('room-title').textContent = {
-    waiting: 'Ожидание соперника', setup: 'Расстановка флота', playing: 'Морской бой',
-    finished: s.winnerId === s.selfId ? 'Вы победили' : 'Победил соперник'
-  }[s.phase]
-  el('turn').textContent = {
-    waiting: 'Передайте сопернику код лобби.',
-    setup: self?.ready ? 'Флот готов. Ожидаем соперника.' : 'Расставьте корабли и подтвердите готовность.',
-    playing: s.activePlayerId === s.selfId ? 'Ваш ход' : 'Ход соперника',
-    finished: 'Партия завершена.'
-  }[s.phase]
-  el('players').replaceChildren(...s.players.map(p => {
-    const li = document.createElement('li')
-    li.textContent = (p.id === s.selfId ? 'Вы' : 'Соперник') + ' · ' +
-      (!p.connected ? 'нет связи' : setup ? (p.ready ? 'готов' : 'расстановка') : 'на связи')
-    return li
-  }))
-  el('clock').hidden = !playing
-  previousSeconds = undefined
-  tick()
-  el('room').querySelector('.boards').hidden = s.phase === 'waiting'
-  el('target-panel').hidden = el('legend').hidden = !(playing || finished)
-  ownBoard(s.ownBoard)
-  targetBoard(s.opponentBoard, canFire())
-  el('randomize').hidden = el('ready').hidden = !setup
-  el('randomize').disabled = !online || busy || self?.ready
-  el('ready').disabled = el('randomize').disabled || !s.ownBoard?.some(row => row.includes('ship'))
-  el('again').hidden = !finished
+  const inLobby = state?.phase === 'waiting' || state?.phase === 'setup'
+  el('menu').hidden = Boolean(state)
+  el('lobby').hidden = !inLobby
+  el('match').hidden = !state || inLobby
+  if (!state) {
+    el('create').disabled = status !== 'online' || busy
+    renderCode()
+  } else if (inLobby) renderLobby(state)
+  else renderMatch(state)
 }
 
 function start() {
@@ -105,10 +159,7 @@ el('address-form').onsubmit = event => {
   el('settings').open = false
   start()
 }
-el('connection-help').onclick = () => {
-  el('settings').open = true
-  el('address').focus()
-}
+el('code').oninput = renderCode
 el('address').oninput = () => el('address').setCustomValidity('')
 el('create').onclick = () => connection.send('lobby:create')
 el('join').onsubmit = event => {

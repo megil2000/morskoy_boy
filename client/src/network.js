@@ -8,11 +8,12 @@ export function connectGame(address, update, { open = io, storage = sessionStora
   let state = null
   let status = 'connecting'
   let message = ''
+  let rejectedCode = null
   let pending = null
   let stopped = false
 
   function publish() {
-    update({ state, status, message, busy: Boolean(pending) })
+    update({ state, status, message, rejectedCode, busy: Boolean(pending) })
   }
 
   function cancel() {
@@ -28,6 +29,7 @@ export function connectGame(address, update, { open = io, storage = sessionStora
 
   function recover() {
     cancel()
+    rejectedCode = null
     status = 'connecting'
     message = credentials ? 'Запрашиваем актуальное состояние партии.' : 'Ответ потерян. Проверьте соединение и повторите вход.'
     socket.disconnect()
@@ -39,6 +41,7 @@ export function connectGame(address, update, { open = io, storage = sessionStora
     if (!socket.connected || pending || (status !== 'online' && event !== 'lobby:resume')) return
     const request = { event, data, acknowledged: false, snapshot: null }
     pending = request
+    rejectedCode = null
     message = ''
     request.timer = setTimeout(recover, wait)
     publish()
@@ -48,6 +51,7 @@ export function connectGame(address, update, { open = io, storage = sessionStora
         if (credentials && request.snapshot && event !== 'lobby:resume') state = request.snapshot
         cancel()
         message = reply?.error?.message || 'Сервер отклонил запрос.'
+        if (event === 'lobby:join') rejectedCode = data.code
         if (event === 'lobby:resume') {
           if (['INVALID_TOKEN', 'LOBBY_NOT_FOUND'].includes(reply?.error?.code)) {
             forget()

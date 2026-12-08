@@ -1,4 +1,3 @@
-// Вид сверху. Контур корпуса и надстройки заданы в координатах чертежа.
 export function drawChart(canvas) {
   const w = 560, h = 235
   canvas.width = w * 2
@@ -7,10 +6,11 @@ export function drawChart(canvas) {
   if (!ctx) return
   ctx.scale(2, 2)
   ctx.strokeStyle = '#d6e5ff'
-  ctx.lineWidth = 1.4
+  ctx.lineWidth = 1.25
   ctx.save()
   ctx.translate(280, 114)
-  ctx.rotate(-0.15)
+  ctx.rotate(-12 * Math.PI / 180)
+  ctx.scale(1.23, 1.23)
   function outline(path, fill) {
     const shape = new Path2D(path)
     if (fill) { ctx.fillStyle = fill; ctx.fill(shape) }
@@ -34,13 +34,4 @@ export function drawChart(canvas) {
   }
   ctx.strokeRect(32, -12, 14, 24)
   ctx.restore()
-  ctx.lineWidth = 0.8
-  ctx.setLineDash([4, 5])
-  outline('M73,172 L73,181 M483,101 L483,181')
-  ctx.setLineDash([])
-  outline('M73,183 L483,183 M73,178 L73,188 M483,178 L483,188')
-  ctx.textAlign = 'center'
-  ctx.fillStyle = '#eff4ff'
-  ctx.font = '500 16px "Helvetica Neue", Helvetica, Arial, sans-serif'
-  ctx.fillText('4 палубы', 278, 206)
 }
