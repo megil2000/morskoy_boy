@@ -87,7 +87,6 @@ function renderLobby(s) {
 }
 
 function sunkShips(board) {
-  // У прямого корабля только первая клетка не имеет соседа сверху или слева.
   let count = 0
   board?.forEach((row, r) => row.forEach((value, c) => {
     if (value === 'sunk' && row[c - 1] !== 'sunk' && board[r - 1]?.[c] !== 'sunk') count++
