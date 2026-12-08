@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6fb">
+  <title>Морской бой</title>
+</head>
+<body>
+  <header class="mast"><div class="wrap mast-inner">
+    <strong class="brand"><span class="ensign" aria-hidden="true"></span> Морской бой</strong>
+    <div id="status" role="status" class="signal">Подключение…</div>
+  </div></header>
+  <main class="wrap">
+    <p id="notice" role="alert" hidden></p>
+    <section id="menu" class="menu-layout">
+      <div class="menu-actions">
+        <h1>Морской <span>бой</span></h1>
+        <p class="intro">Пригласите соперника в своё лобби или войдите в партию по шестизначному коду.</p>
+        <button id="create" class="primary" disabled>Создать лобби <span aria-hidden="true">→</span></button>
+        <form id="join">
+          <label for="code">Код приглашения</label>
+          <div class="entry"><input id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="000000" title="Шесть цифр" required><button class="secondary" disabled>Войти</button></div>
+        </form>
+        <button id="connection-help" class="text-button" hidden>Проверить адрес сервера</button>
+      </div>
+      <figure class="fleet-card">
+        <figcaption><h2>Состав флота</h2><span>10 кораблей</span></figcaption>
+        <div class="chart"><canvas id="chart" role="img" aria-label="Схема четырёхпалубного корабля, вид сверху"></canvas></div>
+        <table class="fleet-list" aria-label="Состав флота">
+          <thead><tr><th scope="col">Класс</th><th scope="col">Кораблей</th><th scope="col">Палуб на корабль</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Линкор</th><td>1</td><td>4</td></tr>
+            <tr><th scope="row">Крейсер</th><td>2</td><td>3</td></tr>
+            <tr><th scope="row">Эсминец</th><td>3</td><td>2</td></tr>
+            <tr><th scope="row">Катер</th><td>4</td><td>1</td></tr>
+          </tbody>
+        </table>
+      </figure>
+    </section>
+    <section id="room" hidden>
+      <header class="room-heading"><div><p id="room-code"></p><h1 id="room-title"></h1></div><strong id="clock" hidden></strong></header>
+      <p id="turn" role="status"></p><ul id="players"></ul>
+      <div class="boards">
+        <section><h2>Мой флот</h2><div id="own"></div></section>
+        <section id="target-panel"><h2>Поле соперника</h2><div id="target"></div></section>
+      </div>
+      <ul class="legend" id="legend" aria-label="Обозначения">
+        <li><i class="cell miss" aria-hidden="true">●</i> Промах</li>
+        <li><i class="cell hit" aria-hidden="true">×</i> Ранен</li>
+        <li><i class="cell sunk" aria-hidden="true">✕</i> Убит</li>
+      </ul>
+      <div class="actions"><button id="randomize" class="secondary">Расставить автоматически</button><button id="ready" class="primary">Готов</button><button id="again" class="primary">В главное меню</button></div>
+    </section>
+    <button id="retry" class="secondary" hidden>Восстановить партию</button>
+    <details id="settings"><summary>Подключение к серверу</summary>
+      <form id="address-form"><label for="address">Адрес сервера</label><div class="entry"><input id="address" type="url" required><button class="secondary">Подключиться</button></div></form>
+    </details>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body></html>
