@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6fb">
+  <title>Морской бой</title>
+</head>
+<body>
+  <header class="mast"><div class="wrap mast-inner">
+    <strong class="brand"><span class="ensign" aria-hidden="true">≋</span>Морской бой</strong>
+    <div id="status" role="status" class="signal">Подключение…</div>
+  </div></header>
+  <main class="wrap">
+    <p id="notice" role="alert" hidden></p>
+    <section id="menu" class="menu-layout">
+      <div class="blueprint">
+        <h1>Морской<br>бой</h1>
+        <canvas id="chart" role="img" aria-label="Чертёж линкора, вид сверху"></canvas>
+        <span class="dimension" aria-hidden="true"></span>
+      </div>
+      <div class="menu-actions">
+        <section class="card new-game">
+          <h2>Новая игра</h2>
+          <p>Создайте лобби и пригласите соперника.</p>
+          <button id="create" class="primary" disabled>Создать лобби</button>
+        </section>
+        <form id="join" class="card join">
+          <h2>Вход по коду</h2>
+          <label for="code">Код приглашения</label>
+          <input id="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="— — — — — —" aria-describedby="code-hint" required>
+          <p id="code-hint" aria-live="polite">Введите шесть цифр из приглашения.</p>
+          <button id="join-button" class="outline" disabled>Войти в лобби</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="lobby" hidden>
+      <header class="lobby-heading"><h1 id="lobby-title"></h1><p id="lobby-hint"></p></header>
+      <div class="lobby-grid">
+        <section class="card invitation">
+          <p class="eyebrow">Приглашение</p>
+          <h2>Код лобби</h2><strong id="room-code"></strong>
+          <p>Передайте код второму игроку.</p>
+          <h3>Участники</h3><ul id="players"></ul>
+        </section>
+        <section class="card setup">
+          <h2 id="fleet-title">Ваш флот</h2>
+          <div class="setup-content">
+            <div class="preview"><div id="fleet-board"></div>
+              <div id="waiting-note" hidden><strong>Соперник ещё не вошёл</strong><p>Расстановка откроется после его входа.</p></div>
+            </div>
+            <div id="fleet-controls">
+              <h3>10 кораблей</h3>
+              <ul class="fleet-list"><li>4-палубный <span>× 1</span></li><li>3-палубных <span>× 2</span></li><li>2-палубных <span>× 3</span></li><li>1-палубных <span>× 4</span></li></ul>
+              <button id="randomize" class="secondary">Расставить заново</button>
+              <button id="ready" class="primary">Подтвердить готовность</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section id="match" hidden>
+      <header class="match-heading">
+        <div><h1 id="turn"></h1><p id="turn-hint"></p></div>
+        <div class="match-stat"><span class="eyebrow" id="stat-label">До конца хода</span>
+          <strong id="clock"></strong><strong id="score" hidden></strong>
+          <progress id="time-bar" value="30" max="30" aria-label="Оставшееся время хода"></progress>
+        </div>
+      </header>
+      <div class="boards">
+        <section class="card board-panel"><h2>Ваше поле</h2><div id="own"></div></section>
+        <section class="card board-panel"><h2>Поле соперника</h2><div id="target"></div></section>
+      </div>
+      <footer class="match-footer">
+        <ul class="legend" aria-label="Обозначения"><li>● <span>Промах</span></li><li>× <span>Попадание</span></li><li>■ <span>Потоплен</span></li></ul>
+        <span id="match-code"></span><button id="again" class="outline" hidden>В меню</button>
+      </footer>
+    </section>
+    <button id="retry" class="secondary" hidden>Восстановить партию</button>
+    <details id="settings"><summary>Подключение к серверу</summary>
+      <form id="address-form"><label for="address">Адрес сервера</label><div class="entry"><input id="address" type="url" required><button class="secondary">Подключиться</button></div></form>
+    </details>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body></html>
