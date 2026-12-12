@@ -47,6 +47,13 @@ export function connectGame(address, update, { open = io, storage = sessionStora
     publish()
     socket.emit(event, data, reply => {
       if (stopped || pending !== request) return
+      // После выхода снимок получают только оставшиеся участники.
+      if (event === 'lobby:leave' && (reply?.ok || reply?.error?.code === 'NOT_IN_LOBBY')) {
+        cancel()
+        forget()
+        publish()
+        return
+      }
       if (!reply?.ok) {
         if (credentials && request.snapshot && event !== 'lobby:resume') state = request.snapshot
         cancel()
@@ -115,13 +122,6 @@ export function connectGame(address, update, { open = io, storage = sessionStora
   return {
     send,
     retry: recover,
-    newGame() {
-      forget()
-      cancel()
-      message = ''
-      socket.disconnect()
-      socket.connect()
-    },
     close() {
       stopped = true
       cancel()

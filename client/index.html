@@ -43,6 +43,7 @@
           <h2>Код лобби</h2><strong id="room-code"></strong>
           <p>Передайте код второму игроку.</p>
           <h3>Участники</h3><ul id="players"></ul>
+          <button id="leave-lobby" class="outline">Выйти из лобби</button>
         </section>
         <section class="card setup">
           <h2 id="fleet-title">Ваш флот</h2>
@@ -75,9 +76,17 @@
       </div>
       <footer class="match-footer">
         <ul class="legend" aria-label="Обозначения"><li>● <span>Промах</span></li><li>× <span>Попадание</span></li><li>■ <span>Потоплен</span></li></ul>
-        <span id="match-code"></span><button id="again" class="outline" hidden>В меню</button>
+        <span id="match-code"></span><button id="leave-match" class="outline">Выйти из игры</button>
       </footer>
     </section>
+    <dialog id="surrender" aria-labelledby="surrender-title" aria-describedby="surrender-hint">
+      <h2 id="surrender-title">Выйти из игры?</h2>
+      <p id="surrender-hint">Вы сдадитесь, и соперник победит. Вернуться в эту партию не получится.</p>
+      <form method="dialog">
+        <button class="secondary" autofocus>Остаться</button>
+        <button id="confirm-leave" class="primary">Сдаться и выйти</button>
+      </form>
+    </dialog>
     <button id="retry" class="secondary" hidden>Восстановить партию</button>
     <details id="settings"><summary>Подключение к серверу</summary>
       <form id="address-form"><label for="address">Адрес сервера</label><div class="entry"><input id="address" type="url" required><button class="secondary">Подключиться</button></div></form>

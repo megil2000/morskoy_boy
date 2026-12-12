@@ -1,4 +1,5 @@
 import { randomBytes, randomInt, randomUUID } from 'node:crypto';
+import { finishGame } from './game.js';
 
 const CODE_COUNT = 1_000_000;
 
@@ -60,6 +61,9 @@ export function createLobbies() {
     join(socketId, code) {
       const match = matches.get(code);
       if (!match) return { error: notFound };
+      if (match.phase === 'finished') {
+        return { error: { code: 'GAME_FINISHED', message: 'Партия завершена. Создайте новое лобби.' } };
+      }
       if (match.players.length === 2) {
         return { error: { code: 'LOBBY_FULL', message: 'Оба места в комнате заняты.' } };
       }
@@ -86,6 +90,23 @@ export function createLobbies() {
 
     findPlayer(socketId) {
       return connections.get(socketId);
+    },
+
+    leave(match, player) {
+      connections.delete(player.socketId);
+      match.players = match.players.filter(participant => participant !== player);
+      const [remaining] = match.players;
+      if (!remaining) {
+        matches.delete(match.code);
+      } else if (match.phase === 'setup') {
+        match.phase = 'waiting';
+        remaining.ready = false;
+      } else {
+        // Сохраняем отметки на поле оставшегося игрока без токена и флота соперника.
+        match.departedShots = player.shots;
+        if (match.phase === 'playing') finishGame(match, remaining.id, 'surrender');
+      }
+      return { changed: true };
     },
 
     disconnect(socketId) {

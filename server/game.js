@@ -133,6 +133,14 @@ export function expireTurn(match, turnId, now) {
   return true;
 }
 
+export function finishGame(match, winnerId, reason) {
+  match.phase = 'finished';
+  match.winnerId = winnerId;
+  match.finishReason = reason;
+  match.activePlayerId = null;
+  match.turnEndsAt = null;
+}
+
 export function shoot(match, player, { row, col, turnId }, now) {
   if (match.phase !== 'playing') {
     return { error: { code: 'INVALID_PHASE', message: 'Партия сейчас не в бою.' } };
@@ -161,10 +169,7 @@ export function shoot(match, player, { row, col, turnId }, now) {
   if (ship && ship.every(cell => player.shots.has(cellKey(cell)))) {
     for (const cell of ship) player.shots.set(cellKey(cell), 'sunk');
     if (opponent.fleet.every(cells => cells.every(cell => player.shots.has(cellKey(cell))))) {
-      match.phase = 'finished';
-      match.winnerId = player.id;
-      match.activePlayerId = null;
-      match.turnEndsAt = null;
+      finishGame(match, player.id, 'fleet_destroyed');
       return { changed: true };
     }
   }
@@ -195,7 +200,7 @@ export function snapshot(match, player) {
       connected: socketId !== null,
     })),
     ownFleet: player.fleet.map(ship => ship.map(cell => ({ ...cell }))),
-    ownBoard: board(opponent?.shots, player.fleet),
+    ownBoard: board(opponent?.shots ?? match.departedShots, player.fleet),
     opponentBoard: board(player.shots),
   };
   if (match.phase === 'playing') {
@@ -203,6 +208,9 @@ export function snapshot(match, player) {
     state.turnId = match.turnId;
     state.turnEndsAt = match.turnEndsAt;
   }
-  if (match.phase === 'finished') state.winnerId = match.winnerId;
+  if (match.phase === 'finished') {
+    state.winnerId = match.winnerId;
+    state.finishReason = match.finishReason;
+  }
   return state;
 }

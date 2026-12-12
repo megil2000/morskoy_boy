@@ -22,7 +22,7 @@ function setup(t, saved = false, wait = 1000) {
   if (saved) data.set('morskoy.session.test', JSON.stringify(credentials))
   let model
   const requests = []
-  for (const event of ['lobby:resume', 'game:shoot', 'lobby:create', 'lobby:join']) {
+  for (const event of ['lobby:resume', 'game:shoot', 'lobby:create', 'lobby:join', 'lobby:leave']) {
     socket.on(event, (payload, ack) => requests.push({ event, payload, ack }))
   }
   const client = connectGame('test', next => { model = next }, { open: () => socket, storage, wait })
@@ -38,6 +38,40 @@ test('Сохранение личного токена, если снимок п
   requests[0].ack({ ok: true, ...credentials })
   assert.deepEqual(JSON.parse([...data.values()][0]), credentials)
   assert.equal(model().state.phase, 'waiting')
+})
+
+test('Выход очищает сессию по ack без ожидания снимка и переподключения', t => {
+  const { client, socket, requests, model, data } = setup(t, true)
+  requests[0].ack({ ok: true })
+  socket.emit('game:state', board)
+  client.send('lobby:leave')
+  client.send('lobby:leave')
+  assert.equal(requests.length, 2)
+  assert.equal(data.size, 1)
+  socket.emit('game:state', { ...board, phase: 'finished' })
+  requests[1].ack({ ok: true })
+  socket.emit('game:state', board)
+  assert.equal(data.size, 0)
+  assert.equal(model().state, null)
+  assert.equal(model().busy, false)
+  assert.equal(model().status, 'online')
+  client.send('lobby:create')
+  assert.deepEqual(requests.map(r => r.event), ['lobby:resume', 'lobby:leave', 'lobby:create'])
+})
+
+test('При ошибке выхода игрок остаётся в лобби и может повторить запрос', t => {
+  const { client, socket, requests, model, data } = setup(t, true)
+  requests[0].ack({ ok: true })
+  socket.emit('game:state', { code, phase: 'waiting' })
+  client.send('lobby:leave')
+  requests[1].ack({ ok: false, error: { code: 'TEMPORARY', message: 'Повторите попытку' } })
+  assert.equal(model().state.phase, 'waiting')
+  assert.equal(model().message, 'Повторите попытку')
+  assert.equal(data.size, 1)
+  client.send('lobby:leave')
+  requests[2].ack({ ok: true })
+  assert.equal(model().state, null)
+  assert.equal(data.size, 0)
 })
 
 test('Один выстрел до получения нового хода', t => {

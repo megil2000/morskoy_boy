@@ -102,6 +102,7 @@ function renderMatch(s) {
   el('turn-hint').textContent = finished
     ? (won ? 'Последний корабль соперника потоплен.' : 'Соперник потопил ваш последний корабль.')
     : (myTurn ? 'Выберите клетку на поле соперника.' : 'Соперник выбирает клетку на вашем поле.')
+  if (s.finishReason === 'surrender') el('turn-hint').textContent = 'Соперник сдался и вышел из игры.'
   el('turn').closest('header').classList.toggle('opponent', !finished && !myTurn)
   el('clock').hidden = el('time-bar').hidden = finished
   el('stat-label').textContent = finished ? 'Потоплено' : 'До конца хода'
@@ -113,7 +114,7 @@ function renderMatch(s) {
   targetBoard(s.opponentBoard, canFire())
   el('match-code').textContent = 'Лобби　' + formatCode(s.code)
   el('match-code').hidden = finished
-  el('again').hidden = !finished
+  el('leave-match').textContent = finished ? 'В меню' : 'Выйти из игры'
 }
 
 function render(next) {
@@ -132,6 +133,8 @@ function render(next) {
   el('menu').hidden = Boolean(state)
   el('lobby').hidden = !inLobby
   el('match').hidden = !state || inLobby
+  el('leave-lobby').disabled = el('leave-match').disabled = busy || status !== 'online'
+  if (el('surrender').open && (state?.phase !== 'playing' || status !== 'online')) el('surrender').close()
   if (!state) {
     el('create').disabled = status !== 'online' || busy
     renderCode()
@@ -167,7 +170,12 @@ el('join').onsubmit = event => {
 }
 el('randomize').onclick = () => connection.send('fleet:randomize')
 el('ready').onclick = () => connection.send('player:ready')
-el('again').onclick = () => connection.newGame()
+el('leave-lobby').onclick = () => connection.send('lobby:leave')
+el('leave-match').onclick = () => {
+  if (model.state.phase === 'playing') el('surrender').showModal()
+  else connection.send('lobby:leave')
+}
+el('confirm-leave').onclick = () => connection.send('lobby:leave')
 el('retry').onclick = () => connection.retry()
 drawChart(el('chart'))
 setInterval(tick, 200)
