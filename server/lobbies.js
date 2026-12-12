@@ -102,7 +102,6 @@ export function createLobbies() {
         match.phase = 'waiting';
         remaining.ready = false;
       } else {
-        // Сохраняем отметки на поле оставшегося игрока без токена и флота соперника.
         match.departedShots = player.shots;
         if (match.phase === 'playing') finishGame(match, remaining.id, 'surrender');
       }
