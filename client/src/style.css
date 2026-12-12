@@ -83,6 +83,7 @@ input { min-width: 0; border: 1px solid var(--line); background: white; color: v
 #players li::before { margin-top: 6px }
 #players span { grid-column: 2; color: var(--muted); font-size: 15px }
 #players .ready span { color: var(--green) }
+#leave-lobby { margin-top: 24px; width: 100% }
 .setup-content { margin-top: 24px; display: flex; align-items: center; gap: clamp(15px,2.4vw,36px) }
 .preview { width: min(100%,374px); position: relative; min-width: 0 }
 .setup.waiting .preview { margin-inline: auto }
@@ -130,7 +131,13 @@ progress::-webkit-progress-bar { background: #4b6caf } progress::-webkit-progres
 .legend li:nth-child(2) { color: var(--rust) } .legend li:nth-child(3) { color: #9e493a }
 .legend span { font-size: 15px }
 #match-code { font: 15px var(--mono); color: var(--muted) }
-#again { min-height: 38px; min-width: 150px; padding-block: 6px }
+#leave-match { min-height: 38px; min-width: 150px; padding-block: 6px }
+#surrender { width: min(420px, 92%); border: 0; border-radius: 24px; padding: 26px; color: var(--ink) }
+#surrender::backdrop { background: rgb(22 37 65 / 45%) }
+#surrender p { margin: 12px 0 24px; color: var(--muted) }
+#surrender form { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px }
+#confirm-leave { background: var(--rust) }
+#confirm-leave:hover { background: #79291f }
 #settings { color: var(--muted); padding: 16px 0 24px; font-size: 14px }
 #lobby:not([hidden]) ~ #settings { border-top: 1px solid var(--line); margin-top: 52px }
 summary { width: fit-content }

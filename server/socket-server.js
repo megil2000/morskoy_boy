@@ -72,6 +72,7 @@ export function createSocketServer(httpServer, {
     command('lobby:create', () => lobbies.create(socket.id));
     command('lobby:join', ({ code }) => lobbies.join(socket.id, code));
     command('lobby:resume', ({ code, token }) => lobbies.resume(socket.id, code, token));
+    command('lobby:leave', withPlayer(lobbies.leave));
     command('fleet:randomize', withPlayer(randomizeFleet));
     command('player:ready', withPlayer((match, player) => readyPlayer(match, player, now())));
     command('game:shoot', withPlayer((match, player, payload) => shoot(match, player, payload, now())));

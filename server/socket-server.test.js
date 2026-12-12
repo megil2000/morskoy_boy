@@ -72,7 +72,7 @@ function counts(board) {
   }, {});
 }
 
-test('партия через Socket.IO, дедлайн, повторный вход и персональные снимки', { timeout: 10_000 }, async t => {
+async function setup(t) {
   const clock = fakeClock();
   const http = createServer();
   const server = createSocketServer(http, clock);
@@ -97,6 +97,11 @@ test('партия через Socket.IO, дедлайн, повторный вх
     return socket;
   }
 
+  return { client, received, clock };
+}
+
+test('партия через Socket.IO, дедлайн, повторный вход и персональные снимки', { timeout: 10_000 }, async t => {
+  const { client, received, clock } = await setup(t);
   const a = await client();
   const b = await client();
   const extra = await client();
@@ -235,6 +240,7 @@ test('партия через Socket.IO, дедлайн, повторный вх
     opponentLatest = defender;
   }
   assert.equal(latest.phase, 'finished');
+  assert.equal(latest.finishReason, 'fleet_destroyed');
   assert.equal(latest.winnerId, aSetup.selfId);
   assert.equal(opponentLatest.winnerId, aSetup.selfId);
   assert.deepEqual(counts(latest.opponentBoard), { sunk: 20, unknown: 80 });
@@ -250,7 +256,7 @@ test('партия через Socket.IO, дедлайн, повторный вх
     assert.deepEqual(Object.keys(state).sort(), [
       'code', 'phase', 'selfId', 'players', 'ownFleet', 'ownBoard', 'opponentBoard',
       ...(state.phase === 'playing' ? ['activePlayerId', 'turnId', 'turnEndsAt'] : []),
-      ...(state.phase === 'finished' ? ['winnerId'] : []),
+      ...(state.phase === 'finished' ? ['winnerId', 'finishReason'] : []),
     ].sort());
     assert.ok(state.opponentBoard.flat().every(value => ['unknown', 'miss', 'hit', 'sunk'].includes(value)));
     assert.ok(state.players.every(player => Object.keys(player).sort().join(',') === 'connected,id,ready'));
@@ -259,4 +265,71 @@ test('партия через Socket.IO, дедлайн, повторный вх
     assert.equal(JSON.stringify(state).includes(token), false);
     assert.equal(JSON.stringify(state).includes(joined.token), false);
   }
+
+  const [, afterWin] = await change([bAgain], () => command(finalA, 'lobby:leave'));
+  assert.equal(afterWin.winnerId, latest.winnerId);
+  assert.equal(afterWin.finishReason, 'fleet_destroyed');
+  assert.deepEqual(afterWin.ownBoard, opponentLatest.ownBoard);
+  assert.deepEqual(await command(bAgain, 'lobby:leave'), { ok: true });
+  assertError(await command(extra, 'lobby:join', { code }), 'LOBBY_NOT_FOUND');
 });
+
+test('выход до боя освобождает место, выход обоих удаляет лобби', async t => {
+  const { client } = await setup(t);
+  const [a, b, c] = await Promise.all([client(), client(), client()]);
+  const [{ code, token }] = await change([a], () => command(a, 'lobby:create'));
+  await change([a, b], () => command(b, 'lobby:join', { code }));
+  const [, fleet] = await change([b, a], () => command(b, 'fleet:randomize'));
+  await change([b, a], () => command(b, 'player:ready'));
+  const [left, waiting] = await change([b], () => command(a, 'lobby:leave'));
+  assert.deepEqual(left, { ok: true });
+  assert.equal(waiting.phase, 'waiting');
+  assert.deepEqual(waiting.players, [{ id: fleet.selfId, ready: false, connected: true }]);
+  assertError(await command(a, 'lobby:resume', { code, token }), 'INVALID_TOKEN');
+  assertError(await command(a, 'lobby:leave'), 'NOT_IN_LOBBY');
+  const [, next] = await change([b, c], () => command(c, 'lobby:join', { code }));
+  assert.equal(next.phase, 'setup');
+  assert.deepEqual(next.ownFleet, fleet.ownFleet);
+
+  const exits = await Promise.all([b, c].map(socket => command(socket, 'lobby:leave')));
+  assert.deepEqual(exits, [{ ok: true }, { ok: true }]);
+  assertError(await command(a, 'lobby:join', { code }), 'LOBBY_NOT_FOUND');
+  const [newLobby] = await change([a], () => command(a, 'lobby:create'));
+  assert.deepEqual(await command(a, 'lobby:leave'), { ok: true });
+  assertError(await command(b, 'lobby:join', { code: newLobby.code }), 'LOBBY_NOT_FOUND');
+});
+
+for (const active of [true, false]) {
+  test(`сдача в ${active ? 'свой' : 'чужой'} ход завершает бой и останавливает таймер`, async t => {
+    const { client, clock } = await setup(t);
+    const [a, b] = await Promise.all([client(), client()]);
+    const [created] = await change([a], () => command(a, 'lobby:create'));
+    const { code } = created;
+    const [joined] = await change([a, b], () => command(b, 'lobby:join', { code }));
+    await change([a, b], () => command(a, 'fleet:randomize'));
+    const [, , fleet] = await change([a, b], () => command(b, 'fleet:randomize'));
+    await change([a, b], () => command(a, 'player:ready'));
+    const [, start] = await change([a, b], () => command(b, 'player:ready'));
+    const [, shooter, defender] = await change([a, b], () =>
+      command(a, 'game:shoot', { ...fleet.ownFleet[0][0], turnId: start.turnId }));
+    const timer = clock.current();
+    const [leaver, winner, before] = active ? [a, b, defender] : [b, a, shooter];
+    const [ack, result] = await change([winner], () => command(leaver, 'lobby:leave'));
+    assert.deepEqual(ack, { ok: true });
+    assert.equal(result.phase, 'finished');
+    assert.equal(result.winnerId, before.selfId);
+    assert.equal(result.finishReason, 'surrender');
+    assert.deepEqual(result.ownBoard, before.ownBoard);
+    assert.deepEqual(result.opponentBoard, before.opponentBoard);
+    assert.equal(clock.timers.size, 0);
+    clock.fire(timer);
+    assert.equal(clock.timers.size, 0);
+    assertError(await command(leaver, 'lobby:join', { code }), 'GAME_FINISHED');
+    assertError(await command(leaver, 'game:shoot'), 'NOT_IN_LOBBY');
+    const [, restored] = await change([winner], () =>
+      command(winner, 'lobby:resume', { code, token: active ? joined.token : created.token }));
+    assert.deepEqual(restored, result);
+    assert.deepEqual(await command(winner, 'lobby:leave'), { ok: true });
+    assertError(await command(leaver, 'lobby:join', { code }), 'LOBBY_NOT_FOUND');
+  });
+}
